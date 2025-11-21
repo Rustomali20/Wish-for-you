@@ -1,0 +1,137 @@
+<!-- place this before </body> -->
+<script>
+/* ====== Simple Page Helpers for Bloggers (copy into your index.html) ====== */
+
+/* 1) Table of Contents: collects h2/h3 and builds TOC in #toc (create a <nav id="toc"></nav> where you want it) */
+(function buildTOC(){
+  const tocContainer = document.getElementById('toc');
+  if(!tocContainer) return;
+  const headers = Array.from(document.querySelectorAll('h2, h3'));
+  if(!headers.length) { tocContainer.style.display = 'none'; return; }
+
+  const ul = document.createElement('ul');
+  headers.forEach(h => {
+    if(!h.id) h.id = h.textContent.trim().toLowerCase().replace(/\s+/g,'-').replace(/[^\w\-]+/g,'');
+    const li = document.createElement('li');
+    li.className = h.tagName.toLowerCase();
+    const a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent;
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      document.querySelector('#' + h.id).scrollIntoView({behavior:'smooth', block:'start'});
+      history.replaceState(null, '', '#' + h.id);
+    });
+    li.appendChild(a);
+    ul.appendChild(li);
+  });
+  tocContainer.appendChild(ul);
+})();
+
+/* 2) Read time estimator: place a <span id="read-time"></span> where you want to show time */
+(function readTime(){
+  const el = document.getElementById('read-time');
+  if(!el) return;
+  const words = document.body.innerText.trim().split(/\s+/).length;
+  const wpm = 200;
+  const minutes = Math.max(1, Math.round(words / wpm));
+  el.textContent = minutes + ' min read';
+})();
+
+/* 3) Add "Copy" buttons to <pre><code> blocks for easy copy */
+(function addCopyButtons(){
+  const blocks = document.querySelectorAll('pre > code');
+  blocks.forEach(code => {
+    const btn = document.createElement('button');
+    btn.className = 'copy-code-btn';
+    btn.type = 'button';
+    btn.title = 'Copy code';
+    btn.innerText = 'Copy';
+    btn.style.cssText = 'position:absolute;right:8px;top:8px;padding:4px 8px;border-radius:4px;cursor:pointer';
+    const pre = code.parentElement;
+    pre.style.position = 'relative';
+    pre.appendChild(btn);
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(code.innerText);
+        btn.innerText = 'Copied';
+        setTimeout(()=> btn.innerText = 'Copy', 1500);
+      } catch (err) {
+        btn.innerText = 'Failed';
+      }
+    });
+  });
+})();
+
+/* 4) Back to top button: create if not exists */
+(function backToTop(){
+  const btnId = 'backToTopBtn';
+  if(document.getElementById(btnId)) return;
+  const btn = document.createElement('button');
+  btn.id = btnId;
+  btn.textContent = '↑ Top';
+  btn.style.cssText = 'position:fixed;right:16px;bottom:14px;padding:8px 10px;border-radius:6px;display:none;z-index:9999;cursor:pointer';
+  document.body.appendChild(btn);
+  btn.addEventListener('click', ()=> window.scrollTo({top:0,behavior:'smooth'}));
+  window.addEventListener('scroll', ()=> {
+    btn.style.display = window.scrollY > 300 ? 'block' : 'none';
+  });
+})();
+
+/* 5) Light/Dark toggle (use <button id="themeToggle">Toggle</button>) */
+(function themeToggle(){
+  const btn = document.getElementById('themeToggle');
+  if(!btn) return;
+  const root = document.documentElement;
+  const saved = localStorage.getItem('site-theme');
+  if(saved) root.setAttribute('data-theme', saved);
+  btn.addEventListener('click', () => {
+    const cur = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    const next = cur === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    localStorage.setItem('site-theme', next);
+  });
+})();
+
+/* 6) Simple contact form validation
+   - form must have id="contactForm"
+   - fields: input[name="name"], input[name="email"], textarea[name="message"]
+   (This does client-side check only — to actually receive messages you need a backend or service)
+*/
+(function formValidation(){
+  const form = document.getElementById('contactForm');
+  if(!form) return;
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const name = form.querySelector('[name="name"]')?.value.trim();
+    const email = form.querySelector('[name="email"]')?.value.trim();
+    const msg = form.querySelector('[name="message"]')?.value.trim();
+    if(!name || !email || !msg) {
+      alert('Please fill all fields.');
+      return;
+    }
+    if(!/^\S+@\S+\.\S+$/.test(email)){
+      alert('Please enter a valid email.');
+      return;
+    }
+    // For demo: show success and reset. Replace with real submit later.
+    alert('Message ready to send (demo). You can integrate with a backend or service like Formspree.');
+    form.reset();
+  });
+})();
+
+/* ====== end of helpers ====== */
+</script>
+
+<!-- Optional: a tiny stylesheet for dark theme and code button (paste in <head> or a CSS file) -->
+<style>
+  :root[data-theme="dark"] { background:#0b0b0d; color:#e6eef8; }
+  :root[data-theme="light"] { background:#fff; color:#111; }
+  pre { background:#f5f5f7; padding:12px; border-radius:6px; overflow:auto; position:relative; }
+  :root[data-theme="dark"] pre { background:#0f1720; color:#e6eef8; }
+  .copy-code-btn { font-size:0.85rem; }
+  nav#toc ul { list-style:none; padding-left:0; }
+  nav#toc li.h2 { margin:6px 0; font-weight:600; }
+  nav#toc li.h3 { margin:4px 0 4px 14px; font-weight:500; }
+  nav#toc a { text-decoration:none; color:inherit; opacity:0.9; }
+  </style>
